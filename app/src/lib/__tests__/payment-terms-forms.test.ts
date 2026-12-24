@@ -16,7 +16,7 @@ vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),
   useEffect: (effect: () => void) => effect(),
 }))
-// The real form, kept so a test can read the values it would submit.
+// The real form, kept so a test can read the values it loaded.
 vi.mock('react-hook-form', async (original) => {
   const actual = await original<typeof import('react-hook-form')>()
   return {
