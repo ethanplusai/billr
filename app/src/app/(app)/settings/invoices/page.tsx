@@ -48,7 +48,7 @@ export default function InvoiceSettingsPage() {
     resolver: zodResolver(invoiceSettingsSchema),
     defaultValues: {
       default_currency: currentBusiness?.default_currency || 'USD',
-      default_payment_terms: currentBusiness?.default_payment_terms || 30,
+      default_payment_terms: currentBusiness?.default_payment_terms ?? 30,
       invoice_prefix: currentBusiness?.invoice_prefix || 'INV',
       estimate_prefix: currentBusiness?.estimate_prefix || 'EST',
       invoice_notes: currentBusiness?.invoice_notes || '',
@@ -63,7 +63,7 @@ export default function InvoiceSettingsPage() {
     if (currentBusiness) {
       reset({
         default_currency: currentBusiness.default_currency || 'USD',
-        default_payment_terms: currentBusiness.default_payment_terms || 30,
+        default_payment_terms: currentBusiness.default_payment_terms ?? 30,
         invoice_prefix: currentBusiness.invoice_prefix || 'INV',
         estimate_prefix: currentBusiness.estimate_prefix || 'EST',
         invoice_notes: currentBusiness.invoice_notes || '',
