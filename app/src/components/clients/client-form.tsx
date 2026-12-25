@@ -53,7 +53,7 @@ export function ClientForm({ client, onSubmit, onCancel }: ClientFormProps) {
       country: client?.country || '',
       tax_id: client?.tax_id || '',
       currency: client?.currency || 'USD',
-      payment_terms: client?.payment_terms || 30,
+      payment_terms: client?.payment_terms ?? 30,
       notes: client?.notes || '',
     },
   })
