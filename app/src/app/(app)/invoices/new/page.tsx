@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
 import { InvoiceForm } from '@/components/invoices/invoice-form'
 import {
@@ -10,7 +11,7 @@ import {
   typedLineItemsOf,
 } from '@/components/engagements/engagement-entry-picker'
 import { useBusiness } from '@/lib/hooks/use-business'
-import type { Client, Invoice, InvoiceLineItem } from '@/types'
+import type { Business, Client, Invoice, InvoiceLineItem } from '@/types'
 import type { InvoiceFormData } from '@/lib/validations/invoice'
 
 type InvoiceWithLineItems = Invoice & { line_items: InvoiceLineItem[] }
@@ -37,6 +38,7 @@ function NewInvoicePageInner() {
     [searchParams],
   )
   const { currentBusiness } = useBusiness()
+  const [business, setBusiness] = useState<Business | null>(null)
   const [clients, setClients] = useState<Client[]>([])
   const [sourceInvoice, setSourceInvoice] = useState<InvoiceWithLineItems | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -47,16 +49,21 @@ function NewInvoicePageInner() {
 
       const { createClient } = await import('@/lib/supabase/client')
       const supabase = createClient()
-      const { data } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('business_id', currentBusiness.id)
-        .eq('is_active', true)
-        .order('name')
+      const [{ data }, { data: latestBusiness }] = await Promise.all([
+        supabase
+          .from('clients')
+          .select('*')
+          .eq('business_id', currentBusiness.id)
+          .eq('is_active', true)
+          .order('name'),
+        supabase.from('businesses').select('*').eq('id', currentBusiness.id).maybeSingle(),
+      ])
 
       if (data) {
         setClients(data)
       }
+      // currentBusiness is from when the app opened: its next number may be taken.
+      setBusiness(latestBusiness ?? currentBusiness)
 
       if (duplicateId) {
         const { data: invoiceData } = await supabase
@@ -93,17 +100,21 @@ function NewInvoicePageInner() {
 
     const { createInvoiceAction } = await import('@/lib/actions/invoices')
     requestId.current ??= crypto.randomUUID()
-    const invoice = await createInvoiceAction(
+    const result = await createInvoiceAction(
       currentBusiness.id,
       { ...data, line_items: typed },
       status,
       requestId.current,
       engagementEntryIds,
     )
-    router.push(`/invoices/${invoice.id}${status === 'sent' ? '?compose=1' : ''}`)
+    if ('error' in result) {
+      toast.error(result.error)
+      return
+    }
+    router.push(`/invoices/${result.id}${status === 'sent' ? '?compose=1' : ''}`)
   }
 
-  if (!currentBusiness || isLoading) {
+  if (!currentBusiness || !business || isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -122,7 +133,7 @@ function NewInvoicePageInner() {
         <InvoiceForm
           invoice={sourceInvoice || undefined}
           clients={clients}
-          business={currentBusiness}
+          business={business}
           onSubmit={handleSubmit}
           onCancel={() => router.back()}
           defaultClientId={defaultClientId}

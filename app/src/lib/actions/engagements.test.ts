@@ -105,18 +105,25 @@ describe('createInvoiceAction with engagement entries', () => {
         error: { message: 'engagement_entry_already_invoiced' },
       },
     })
-    await expect(
-      createInvoiceAction(BUSINESS_ID, invoiceInput, 'draft', REQUEST_ID, [ENTRY_A]),
-    ).rejects.toThrow(/already on an invoice/)
+    expect(
+      await createInvoiceAction(BUSINESS_ID, invoiceInput, 'draft', REQUEST_ID, [ENTRY_A]),
+    ).toEqual({ error: expect.stringContaining('already on an invoice') })
   })
 
   it('keeps an unrelated database message rather than swallowing it', async () => {
     setup({
       'rpc.create_invoice_document': { data: null, error: { message: 'Invoice number already exists' } },
     })
-    await expect(
-      createInvoiceAction(BUSINESS_ID, invoiceInput, 'draft', REQUEST_ID),
-    ).rejects.toThrow('Invoice number already exists')
+    expect(await createInvoiceAction(BUSINESS_ID, invoiceInput, 'draft', REQUEST_ID)).toEqual({
+      error: 'Invoice number already exists',
+    })
+  })
+
+  it('answers an incomplete invoice with the reason, not the raw validation error', async () => {
+    const incomplete = { ...invoiceInput, line_items: [] }
+    expect(await createInvoiceAction(BUSINESS_ID, incomplete, 'draft', REQUEST_ID)).toEqual({
+      error: 'At least one line item is required',
+    })
   })
 })
 
