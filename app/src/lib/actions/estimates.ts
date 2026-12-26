@@ -135,12 +135,12 @@ export async function markEstimateSentAction(estimateId: string) {
 export async function convertEstimateAction(estimateId: string) {
   const supabase = await createClient()
   const { data: estimate, error: fetchError } = await supabase.from('estimates')
-    .select('*, line_items:estimate_line_items(*)').eq('id', estimateId).single()
+    .select('*, line_items:estimate_line_items(*), client:clients(payment_terms)').eq('id', estimateId).single()
   if (fetchError || !estimate) throw new Error('Estimate not found')
   const { data: result, error } = await supabase.rpc('convert_estimate_to_invoice', {
     p_estimate_id: estimateId, p_public_id: generatePublicId(),
     p_issue_date: todayISO(),
-    p_due_date: toISODate(addDays(new Date(), 30)),
+    p_due_date: toISODate(addDays(new Date(), estimate.client.payment_terms)),
     p_line_items: estimate.line_items.map((line) => ({ ...line })),
     p_subtotal: estimate.subtotal, p_total: estimate.total,
   })
