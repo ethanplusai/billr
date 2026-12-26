@@ -180,7 +180,7 @@ export function PaymentForm({
                     <FormControl>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                          $
+                          {selectedInvoice?.currency}
                         </span>
                         <Input
                           type="number"
@@ -188,7 +188,7 @@ export function PaymentForm({
                           min="0.01"
                           max={selectedInvoice?.balance_due}
                           placeholder="0.00"
-                          className="pl-7"
+                          className={selectedInvoice && 'pl-14'}
                           {...field}
                         />
                       </div>

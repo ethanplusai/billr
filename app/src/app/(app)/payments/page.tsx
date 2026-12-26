@@ -34,6 +34,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { PaymentCorrections, isStripeSourced } from '@/components/payments/payment-corrections'
 import { useBusiness } from '@/lib/hooks/use-business'
 import { paymentMethods } from '@/lib/constants'
+import { formatMoney } from '@/lib/reports/money'
 import type { Payment, Invoice, Client } from '@/types'
 
 import { parseDay } from '@/lib/dates'
@@ -77,10 +78,14 @@ export default function PaymentsPage() {
   })
 
   // A voided payment is not money. It stays on the list, struck through, but it
-  // never counts towards a total here or in any report.
-  const livePayments = filteredPayments.filter((p) => !p.voided_at)
-  const totalReceived = livePayments.reduce((sum, p) => sum + p.amount, 0)
-  const thisMonthPayments = livePayments.filter((p) => {
+  // never counts towards a total here or in any report. The totals count the
+  // business currency only, because two currencies cannot be added together. An
+  // agent can save a currency in lower case.
+  const countedPayments = filteredPayments.filter(
+    (p) => !p.voided_at && p.currency.toUpperCase() === currentBusiness?.default_currency
+  )
+  const totalReceived = countedPayments.reduce((sum, p) => sum + p.amount, 0)
+  const thisMonthPayments = countedPayments.filter((p) => {
     const paymentDate = parseDay(p.payment_date)
     const now = new Date()
     return (
@@ -89,13 +94,6 @@ export default function PaymentsPage() {
     )
   })
   const thisMonthTotal = thisMonthPayments.reduce((sum, p) => sum + p.amount, 0)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: currentBusiness?.default_currency || 'USD',
-    }).format(amount)
-  }
 
   const getPaymentMethodLabel = (method: string) => {
     return paymentMethods.find((m) => m.value === method)?.label || method
@@ -126,8 +124,8 @@ export default function PaymentsPage() {
                 <DollarSign className="h-5 w-5 text-green-600" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Received</p>
-                <p className="text-2xl font-bold tabular-nums">{formatCurrency(totalReceived)}</p>
+                <p className="text-sm text-muted-foreground">Total Received ({currentBusiness.default_currency})</p>
+                <p className="text-2xl font-bold tabular-nums">{formatMoney(totalReceived, currentBusiness.default_currency)}</p>
               </div>
             </div>
           </CardContent>
@@ -139,8 +137,8 @@ export default function PaymentsPage() {
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">This Month</p>
-                <p className="text-2xl font-bold tabular-nums">{formatCurrency(thisMonthTotal)}</p>
+                <p className="text-sm text-muted-foreground">This Month ({currentBusiness.default_currency})</p>
+                <p className="text-2xl font-bold tabular-nums">{formatMoney(thisMonthTotal, currentBusiness.default_currency)}</p>
               </div>
             </div>
           </CardContent>
@@ -258,7 +256,7 @@ export default function PaymentsPage() {
                             : 'text-right font-medium tabular-nums text-green-600'
                         }
                       >
-                        +{formatCurrency(payment.amount)}
+                        +{formatMoney(payment.amount, payment.currency)}
                       </TableCell>
                       <TableCell>
                         <PaymentCorrections
