@@ -24,7 +24,9 @@ export async function createInvoiceAction(
   requestId: string,
   engagementEntryIds: string[] = []
 ) {
-  const data = invoiceSchema.parse(input)
+  const parsed = invoiceSchema.safeParse(input)
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+  const data = parsed.data
   const supabase = await createClient()
   const { data: invoice, error } = await supabase.rpc('create_invoice_document', {
     p_business_id: businessId, p_client_id: data.client_id,
@@ -38,9 +40,9 @@ export async function createInvoiceAction(
   if (error || !invoice) {
     // Engagement refusals carry a stable code. Map it to the sentence a person
     // and an agent are both told, rather than relaying a Postgres error.
-    throw new Error(
-      engagementErrorMessage(error?.message) || error?.message || 'Could not create invoice'
-    )
+    return {
+      error: engagementErrorMessage(error?.message) || error?.message || 'Could not create invoice',
+    }
   }
   revalidatePath('/invoices')
   revalidatePath('/dashboard')
