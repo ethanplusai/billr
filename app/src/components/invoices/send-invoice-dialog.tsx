@@ -58,16 +58,18 @@ export function SendInvoiceDialog({
   onSent,
 }: SendInvoiceDialogProps) {
   const label = kind === 'invoice' ? 'Invoice' : 'Estimate'
+  // Same words as the estimate email's own layout: nothing is owed yet.
+  const amountLabel = kind === 'invoice' ? 'Amount due' : 'Estimated total'
   const defaultSubject = `${label} ${invoiceNumber} from ${businessName}`
   const defaultMessage = `Hi,
 
 Here's your ${kind} from ${businessName}.
 
 ${label}: ${invoiceNumber}
-Amount due: ${formatCurrency(amountDue, currency)}
-Due date: ${formatDate(dueDate)}
+${amountLabel}: ${formatCurrency(amountDue, currency)}
+${kind === 'invoice' ? 'Due date' : 'Valid until'}: ${formatDate(dueDate)}
 
-You can view the invoice and full details using the button below.
+You can view the ${kind} and full details using the button below.
 
 Thank you!`
 
@@ -110,10 +112,10 @@ Thank you!`
         onOpenChange(false)
         onSent?.()
       } else {
-        toast.error(result.error || 'Failed to send invoice')
+        toast.error(result.error || `Failed to send ${kind}`)
       }
     } catch {
-      toast.error('Failed to send invoice')
+      toast.error(`Failed to send ${kind}`)
     } finally {
       setIsSending(false)
     }
@@ -191,12 +193,12 @@ Thank you!`
                   <p className="mb-4 whitespace-pre-wrap text-sm">{message}</p>
                 )}
                 <div className="mb-4 rounded-lg bg-muted p-4">
-                  <p className="text-xs text-muted-foreground">Amount due</p>
+                  <p className="text-xs text-muted-foreground">{amountLabel}</p>
                   <p className="text-2xl font-bold">
                     {formatCurrency(amountDue, currency)}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Due {formatDate(dueDate)}
+                    {kind === 'invoice' ? 'Due' : 'Valid until'} {formatDate(dueDate)}
                   </p>
                 </div>
                 <div
@@ -211,7 +213,7 @@ Thank you!`
               </div>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              The email also includes the invoice line items below the amount.
+              The email also includes the {kind} line items below the amount.
             </p>
           </TabsContent>
         </Tabs>
